@@ -1,0 +1,42 @@
+# IPA Store: baut SideStore (AGPL-3.0, github.com/SideStore/SideStore) unter eigenem Namen
+name: IPA Store bauen
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - name: SideStore-Quellcode holen
+        uses: actions/checkout@v7
+        with:
+          repository: SideStore/SideStore
+          ref: a6cb0e7b5cbe8ab5feef2a357dc9a6bdd6ad5aa0
+          submodules: recursive
+
+      - name: Xcode auswaehlen
+        uses: maxim-lobanov/setup-xcode@v1.7.0
+        with:
+          xcode-version: "27.2"
+
+      - name: Werkzeuge installieren
+        run: brew install ldid
+
+      - name: App in IPA Store umbenennen
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string IPA Store" AltStore/Info.plist \
+            || /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName IPA Store" AltStore/Info.plist
+
+      - name: Bauen
+        run: |
+          make build
+          make fakesign
+          make ipa
+          mv SideStore.ipa IPA-Store.ipa
+
+      - name: IPA hochladen
+        uses: actions/upload-artifact@v7
+        with:
+          name: IPA-Store
+          path: IPA-Store.ipa
